@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Typing Defender - KPC GAMES</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+    body {
+      background: radial-gradient(circle at top, #171d36 0%, #090b14 100%);
+      color: #f8fafc;
+      font-family: "Khmer OS Siemreap", "Segoe UI", Arial, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 18px;
+      background: rgba(15, 23, 42, 0.94);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      z-index: 30;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hud-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 14px;
+      font-weight: bold;
+      flex-wrap: wrap;
+    }
+    .stat-box {
+      background: rgba(30, 41, 59, 0.95);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(139, 92, 246, 0.35);
+    }
+    .stat-value {
+      color: #38bdf8;
+      margin-left: 6px;
+    }
+    .lives {
+      color: #f43f5e;
+      letter-spacing: 2px;
+    }
+    .home-hud-btn {
+      background: #475569;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .home-hud-btn:hover {
+      background: #7c3aed;
+    }
+    #game-arena {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 360px;
+      overflow: hidden;
+    }
+    .word-enemy {
+      position: absolute;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid #64748b;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
+      z-index: 5;
+    }
+    .word-enemy.active-target {
+      border-color: #f59e0b;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.6);
+      transform: translateX(-50%) scale(1.08);
+      z-index: 10;
+    }
+    .typed-part {
+      color: #22c55e;
+    }
+    .remaining-part {
+      color: #ffffff;
+    }
+    #player-ship {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 64px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      z-index: 6;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 11, 20, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+    }
+    .overlay h1 {
+      font-size: 30px;
+      color: #a78bfa;
+      margin-bottom: 10px;
+    }
+    .overlay p {
+      color: #cbd5e1;
+      max-width: 520px;
+      margin-bottom: 20px;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .mode-buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn {
+      padding: 12px 22px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #ffffff;
+      background: linear-gradient(135deg, #7c3aed, #3b82f6);
+      box-shadow: 0 6px 18px rgba(124, 58, 237, 0.4);
+    }
+    .btn:hover {
+      opacity: 0.92;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hud">
+    <div class="hud-group">
+      <button type="button" class="home-hud-btn" id="btn-hud-home">🏠 ទំព័រដើម</button>
+      <div class="stat-box">ពិន្ទុ៖<span class="stat-value" id="score-el">0</span></div>
+      <div class="stat-box">កម្រិត៖<span class="stat-value" id="level-el">1</span></div>
+      <div class="stat-box">ល្បឿន៖<span class="stat-value" id="wpm-el">0 WPM</span></div>
+    </div>
+    <div class="stat-box">ជីវិត៖ <span class="lives" id="lives-el">❤️❤️❤️❤️❤️</span></div>
+  </div>
+
+  <div id="game-arena">
+    <div id="player-ship">🚀</div>
+
+    <div class="overlay" id="start-screen">
+      <h1>🚀 Space Typing Defender</h1>
+      <p>វាយអក្សរតាមពាក្យដែលធ្លាក់ចុះមកដើម្បីបាញ់កម្ទេចអាចម៍ផ្កាយ មុនពេលវាធ្លាក់ដល់យានអវកាសរបស់អ្នក! សូមជ្រើសរើសប្រភេទមេរៀនវាយអក្សរខាងក្រោម៖</p>
+      <div class="mode-buttons">
+        <button type="button" class="btn" id="btn-mode-letters">🔤 អក្សរទោល (A - Z)</button>
+        <button type="button" class="btn" id="btn-mode-words">💻 ពាក្យកុំព្យូទ័រ (Words)</button>
+        <button type="button" class="btn" id="btn-mode-numbers">🔢 លេខ (0 - 9)</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="gameover-screen" style="display: none;">
+      <h1>ចប់ការប្រកួត!</h1>
+      <p id="final-stats">ពិន្ទុសរុបរបស់អ្នក៖ 0</p>
+      <div class="mode-buttons">
+        <button type="button" class="btn" id="btn-retry">↻ លេងម្តងទៀត</button>
+        <button type="button" class="btn" style="background: #334155;" id="btn-over-home">🏠 ទំព័រដើម</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WORD_BANKS = {
+      letters: "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""),
+      numbers: ["12", "45", "78", "90", "24", "56", "89", "31", "67", "100", "2026", "512", "1024"],
+      words: [
+        "MOUSE", "KEYBOARD", "SCREEN", "LAPTOP", "WINDOW", "FOLDER", "FILE",
+        "WORD", "EXCEL", "SLIDE", "CANVA", "HTML", "CSS", "CODE", "WEB",
+        "SERVER", "NETWORK", "WIFI", "CLOUD", "DATA", "INPUT", "OUTPUT",
+        "MEMORY", "SYSTEM", "LOGIN", "EMAIL", "SEARCH", "UPDATE", "PRINT"
+      ]
+    };
+
+    const arena = document.getElementById("game-arena");
+    const scoreEl = document.getElementById("score-el");
+    const levelEl = document.getElementById("level-el");
+    const wpmEl = document.getElementById("wpm-el");
+    const livesEl = document.getElementById("lives-el");
+    const startScreen = document.getElementById("start-screen");
+    const gameoverScreen = document.getElementById("gameover-screen");
+    const finalStats = document.getElementById("final-stats");
+
+    let currentMode = "words";
+    let enemies = [];
+    let activeEnemy = null;
+    let score = 0;
+    let level = 1;
+    let lives = 5;
+    let charsTyped = 0;
+    let startTime = Date.now();
+    let isPlaying = false;
+    let tickCounter = 0;
+    let gameTimer = null;
+
+    function clearEnemies() {
+      for (let i = 0; i < enemies.length; i++) {
+        if (enemies[i].el && enemies[i].el.parentNode) {
+          enemies[i].el.parentNode.removeChild(enemies[i].el);
+        }
+      }
+      enemies = [];
+      activeEnemy = null;
+    }
+
+    function updateHUD() {
+      scoreEl.textContent = score;
+      levelEl.textContent = level;
+      livesEl.textContent = "❤️".repeat(Math.max(0, lives));
+      const minutes = Math.max((Date.now() - startTime) / 60000, 0.05);
+      const wpm = Math.round((charsTyped / 5) / minutes);
+      wpmEl.textContent = wpm + " WPM";
+    }
+
+    function spawnEnemy() {
+      const bank = WORD_BANKS[currentMode] || WORD_BANKS.words;
+      const usedFirst = enemies.map(function (item) { return item.word.charAt(0); });
+      let choices = bank.filter(function (w) { return usedFirst.indexOf(w.charAt(0)) === -1; });
+      if (choices.length === 0) choices = bank;
+
+      const word = choices[Math.floor(Math.random() * choices.length)];
+      const el = document.createElement("div");
+      el.className = "word-enemy";
+
+      const width = arena.clientWidth || window.innerWidth || 800;
+      const margin = 80;
+      const x = margin + Math.random() * Math.max(80, width - margin * 2);
+      el.style.left = x + "px";
+      el.style.top = "10px";
+
+      const enemy = {
+        word: word,
+        typedIndex: 0,
+        y: 10,
+        speed: 1.4 + (level * 0.35),
+        el: el
+      };
+      renderEnemy(enemy);
+      arena.appendChild(el);
+      enemies.push(enemy);
+    }
+
+    function renderEnemy(enemy) {
+      const typed = enemy.word.slice(0, enemy.typedIndex);
+      const rem = enemy.word.slice(enemy.typedIndex);
+      enemy.el.innerHTML = '<span class="typed-part">' + typed + '</span><span class="remaining-part">' + rem + '</span>';
+      if (enemy === activeEnemy) {
+        enemy.el.classList.add("active-target");
+      } else {
+        enemy.el.classList.remove("active-target");
+      }
+    }
+
+    function stopLoop() {
+      if (gameTimer) {
+        clearInterval(gameTimer);
+        gameTimer = null;
+      }
+    }
+
+    function startGame(mode) {
+      stopLoop();
+      clearEnemies();
+      currentMode = mode;
+      score = 0;
+      level = 1;
+      lives = 5;
+      charsTyped = 0;
+      startTime = Date.now();
+      tickCounter = 0;
+      isPlaying = true;
+
+      startScreen.style.display = "none";
+      gameoverScreen.style.display = "none";
+      updateHUD();
+      spawnEnemy();
+
+      gameTimer = setInterval(function () {
+        if (!isPlaying) return;
+        tickCounter++;
+
+        const spawnTicks = Math.max(45, 110 - level * 8);
+        if (tickCounter % spawnTicks === 0) {
+          spawnEnemy();
+        }
+
+        const height = arena.clientHeight || (window.innerHeight - 65) || 500;
+        const limitY = height - 85;
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          e.y += e.speed;
+          e.el.style.top = e.y + "px";
+
+          if (e.y >= limitY) {
+            if (e === activeEnemy) activeEnemy = null;
+            if (e.el && e.el.parentNode) e.el.parentNode.removeChild(e.el);
+            enemies.splice(i, 1);
+            lives--;
+            updateHUD();
+
+            if (lives <= 0) {
+              isPlaying = false;
+              stopLoop();
+              finalStats.textContent = "ពិន្ទុសរុប៖ " + score + " | កម្រិត៖ " + level + " | ល្បឿន៖ " + wpmEl.textContent;
+              gameoverScreen.style.display = "flex";
+              return;
+            }
+          }
+        }
+      }, 25);
+    }
+
+    function goHomeMenu() {
+      isPlaying = false;
+      stopLoop();
+      clearEnemies();
+      score = 0;
+      level = 1;
+      lives = 5;
+      charsTyped = 0;
+      gameoverScreen.style.display = "none";
+      startScreen.style.display = "flex";
+      updateHUD();
+    }
+
+    document.getElementById("btn-mode-letters").addEventListener("click", function () {
+      startGame("letters");
+    });
+    document.getElementById("btn-mode-words").addEventListener("click", function () {
+      startGame("words");
+    });
+    document.getElementById("btn-mode-numbers").addEventListener("click", function () {
+      startGame("numbers");
+    });
+    document.getElementById("btn-hud-home").addEventListener("click", goHomeMenu);
+    document.getElementById("btn-over-home").addEventListener("click", goHomeMenu);
+    document.getElementById("btn-retry").addEventListener("click", function () {
+      startGame(currentMode);
+    });
+
+    window.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && isPlaying) {
+        goHomeMenu();
+        return;
+      }
+      if (!isPlaying || !e.key || e.key.length !== 1) return;
+
+      const ch = e.key.toUpperCase();
+      if (!/^[A-Z0-9]$/.test(ch)) return;
+
+      if (!activeEnemy) {
+        const matches = enemies.filter(function (item) {
+          return item.word.charAt(0) === ch;
+        });
+        if (matches.length > 0) {
+          matches.sort(function (a, b) { return b.y - a.y; });
+          activeEnemy = matches[0];
+        }
+      }
+
+      if (activeEnemy && activeEnemy.word.charAt(activeEnemy.typedIndex) === ch) {
+        activeEnemy.typedIndex++;
+        charsTyped++;
+        renderEnemy(activeEnemy);
+
+        if (activeEnemy.typedIndex >= activeEnemy.word.length) {
+          score += activeEnemy.word.length * 10;
+          level = Math.floor(score / 250) + 1;
+          if (activeEnemy.el && activeEnemy.el.parentNode) {
+            activeEnemy.el.parentNode.removeChild(activeEnemy.el);
+          }
+          enemies = enemies.filter(function (item) { return item !== activeEnemy; });
+          activeEnemy = null;
+          if (enemies.length === 0) spawnEnemy();
+        }
+        updateHUD();
+      }
+    });
+  </script>
+</body>
+</html>
